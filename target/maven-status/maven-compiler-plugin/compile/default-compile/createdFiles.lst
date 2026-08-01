@@ -1,0 +1,9 @@
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorio.class
+br\edu\ifpb\padroes\estruturais\relatorios\SistemaRelatorios.class
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorioComCache.class
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorioExcel.class
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorioComAcesso.class
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorioComLog.class
+br\edu\ifpb\padroes\estruturais\relatorios\GeradorRelatorioPDF.class
+br\edu\ifpb\padroes\estruturais\relatorios\Main.class
+br\edu\ifpb\padroes\estruturais\relatorios\Usuario.class
