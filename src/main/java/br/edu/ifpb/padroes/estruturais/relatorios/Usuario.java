@@ -4,7 +4,7 @@ public class Usuario {
 
     private String nome;
     private boolean autenticado;
-    private String papel; // "ADMIN", "OPERADOR", "VISITANTE"
+    private String papel; 
 
     public Usuario(String nome, boolean autenticado, String papel) {
         this.nome = nome;
