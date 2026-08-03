@@ -3,57 +3,39 @@ package br.edu.ifpb.padroes.estruturais.relatorios;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Cliente/fachada simples para selecionar geradores e fornecer o cache
+ * compartilhado. As responsabilidades de acesso, log e cache ficam nos
+ * objetos Proxy e Decorator.
+ */
 public class SistemaRelatorios {
 
-    private GeradorRelatorio geradorPDF = new GeradorRelatorioPDF();
-    private GeradorRelatorio geradorExcel = new GeradorRelatorioExcel();
+    private final GeradorRelatorio geradorPDF = new GeradorRelatorioPDF();
+    private final GeradorRelatorio geradorExcel = new GeradorRelatorioExcel();
+    private final Map<String, String> cache = new HashMap<>();
 
-    private Map<String, String> cache = new HashMap<>();
+    public GeradorRelatorio obterGerador(String tipo) {
+        return switch (tipo) {
+            case "PDF" -> geradorPDF;
+            case "EXCEL" -> geradorExcel;
+            default -> throw new IllegalArgumentException(
+                    "Tipo de relatorio desconhecido: " + tipo);
+        };
+    }
 
-    public String gerarRelatorio(Usuario usuario, String dadosBrutos, String tipo,
-                                  boolean usarCache, boolean gerarLog) {
+    public GeradorRelatorio adicionarCache(GeradorRelatorio gerador,
+                                           String tipo) {
+        return new GeradorRelatorioComCache(gerador, tipo, cache);
+    }
 
-        // ---- Controle de acesso misturado com a regra de negócio ----
-        if (!usuario.isAutenticado()) {
-            System.out.println("[ERRO] Usuario nao autenticado tentou gerar relatorio.");
-            return null;
-        }
-        if (!usuario.getPapel().equals("ADMIN") && !usuario.getPapel().equals("OPERADOR")) {
-            System.out.println("[ERRO] Usuario sem permissao para gerar relatorios: " + usuario.getNome());
-            return null;
-        }
+    public GeradorRelatorio adicionarLog(GeradorRelatorio gerador,
+                                         Usuario usuario,
+                                         String tipo) {
+        return new GeradorRelatorioComLog(gerador, usuario, tipo);
+    }
 
-        String chaveCache = tipo + ":" + dadosBrutos;
-
-        // ---- Cache espalhado dentro do método de negócio ----
-        if (usarCache && cache.containsKey(chaveCache)) {
-            if (gerarLog) {
-                System.out.println("[LOG] Retornando resultado do cache para " + usuario.getNome());
-            }
-            return cache.get(chaveCache);
-        }
-
-        if (gerarLog) {
-            System.out.println("[LOG] Usuario " + usuario.getNome() + " solicitou relatorio tipo " + tipo);
-        }
-
-        String resultado;
-        if (tipo.equals("PDF")) {
-            resultado = geradorPDF.gerar(dadosBrutos);
-        } else if (tipo.equals("EXCEL")) {
-            resultado = geradorExcel.gerar(dadosBrutos);
-        } else {
-            throw new IllegalArgumentException("Tipo de relatorio desconhecido: " + tipo);
-        }
-
-        if (usarCache) {
-            cache.put(chaveCache, resultado);
-        }
-
-        if (gerarLog) {
-            System.out.println("[LOG] Relatorio gerado com sucesso para " + usuario.getNome());
-        }
-
-        return resultado;
+    public GeradorRelatorio proteger(GeradorRelatorio gerador,
+                                     Usuario usuario) {
+        return new GeradorRelatorioProtegido(gerador, usuario);
     }
 }
