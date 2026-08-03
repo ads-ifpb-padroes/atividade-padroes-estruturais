@@ -1,7 +1,11 @@
-package br.edu.ifpb.padroes.estruturais.relatorios;
+package br.edu.ifpb.padroes.estruturais.relatorios.internal;
 
 import java.util.HashMap;
 import java.util.Map;
+
+import br.edu.ifpb.padroes.estruturais.relatorios.internal.geradores.GeradorRelatorio;
+import br.edu.ifpb.padroes.estruturais.relatorios.internal.geradores.GeradorRelatorioExcel;
+import br.edu.ifpb.padroes.estruturais.relatorios.internal.geradores.GeradorRelatorioPDF;
 
 public class SistemaRelatorios {
 
@@ -13,7 +17,7 @@ public class SistemaRelatorios {
     public String gerarRelatorio(Usuario usuario, String dadosBrutos, String tipo,
                                   boolean usarCache, boolean gerarLog) {
 
-        // ---- Controle de acesso misturado com a regra de negócio ----
+        
         if (!usuario.isAutenticado()) {
             System.out.println("[ERRO] Usuario nao autenticado tentou gerar relatorio.");
             return null;
@@ -25,7 +29,7 @@ public class SistemaRelatorios {
 
         String chaveCache = tipo + ":" + dadosBrutos;
 
-        // ---- Cache espalhado dentro do método de negócio ----
+        
         if (usarCache && cache.containsKey(chaveCache)) {
             if (gerarLog) {
                 System.out.println("[LOG] Retornando resultado do cache para " + usuario.getNome());
