@@ -1,59 +1,49 @@
 package br.edu.ifpb.padroes.estruturais.relatorios;
 
+import br.edu.ifpb.padroes.estruturais.relatorios.decorator.CacheDecorator;
+import br.edu.ifpb.padroes.estruturais.relatorios.decorator.LogDecorator;
+import br.edu.ifpb.padroes.estruturais.relatorios.proxy.ProxyControleAcesso;
+
 import java.util.HashMap;
 import java.util.Map;
 
 public class SistemaRelatorios {
 
-    private GeradorRelatorio geradorPDF = new GeradorRelatorioPDF();
-    private GeradorRelatorio geradorExcel = new GeradorRelatorioExcel();
+    private final GeradorRelatorio geradorPDF = new GeradorRelatorioPDF();
+    private final GeradorRelatorio geradorExcel = new GeradorRelatorioExcel();
 
-    private Map<String, String> cache = new HashMap<>();
+    private final Map<String, String> cache = new HashMap<>();
 
-    public String gerarRelatorio(Usuario usuario, String dadosBrutos, String tipo,
-                                  boolean usarCache, boolean gerarLog) {
+    public String gerarRelatorio(Usuario usuario,
+                                 String dadosBrutos,
+                                 String tipo,
+                                 boolean usarCache,
+                                 boolean gerarLog) {
 
-        // ---- Controle de acesso misturado com a regra de negócio ----
-        if (!usuario.isAutenticado()) {
-            System.out.println("[ERRO] Usuario nao autenticado tentou gerar relatorio.");
-            return null;
-        }
-        if (!usuario.getPapel().equals("ADMIN") && !usuario.getPapel().equals("OPERADOR")) {
-            System.out.println("[ERRO] Usuario sem permissao para gerar relatorios: " + usuario.getNome());
-            return null;
-        }
+        GeradorRelatorio gerador;
 
-        String chaveCache = tipo + ":" + dadosBrutos;
-
-        // ---- Cache espalhado dentro do método de negócio ----
-        if (usarCache && cache.containsKey(chaveCache)) {
-            if (gerarLog) {
-                System.out.println("[LOG] Retornando resultado do cache para " + usuario.getNome());
-            }
-            return cache.get(chaveCache);
-        }
-
-        if (gerarLog) {
-            System.out.println("[LOG] Usuario " + usuario.getNome() + " solicitou relatorio tipo " + tipo);
-        }
-
-        String resultado;
+        // Escolhe o gerador concreto
         if (tipo.equals("PDF")) {
-            resultado = geradorPDF.gerar(dadosBrutos);
+            gerador = geradorPDF;
         } else if (tipo.equals("EXCEL")) {
-            resultado = geradorExcel.gerar(dadosBrutos);
+            gerador = geradorExcel;
         } else {
             throw new IllegalArgumentException("Tipo de relatorio desconhecido: " + tipo);
         }
 
+        // Adiciona cache, se solicitado
         if (usarCache) {
-            cache.put(chaveCache, resultado);
+            gerador = new CacheDecorator(gerador, cache, tipo);
         }
 
+        // Adiciona log, se solicitado
         if (gerarLog) {
-            System.out.println("[LOG] Relatorio gerado com sucesso para " + usuario.getNome());
+            gerador = new LogDecorator(gerador, usuario, tipo);
         }
 
-        return resultado;
+        // Sempre passa pelo proxy de acesso
+        gerador = new ProxyControleAcesso(gerador, usuario);
+
+        return gerador.gerar(dadosBrutos);
     }
 }
